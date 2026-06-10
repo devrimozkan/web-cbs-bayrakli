@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <style>
+            html, body {
+                margin: 0;
+                padding: 0;
+                font-family: Inter, Arial, sans-serif;
+                background: #eef2f6;
+                color: #1f2933;
+                overflow-y: auto;
+            }
+            
+            header {
+                background: linear-gradient(135deg, #1f4e79, #2f80ed);
+                color: white;
+                padding: 34px 52px;
+            }
+            
+            header h1 {
+                margin: 0;
+                font-size: 30px;
+            }
+            
+            header p {
+                margin: 8px 0 0;
+                opacity: 0.9;
+            }
+            
+            .container {
+                max-width: 1180px;
+                margin: 24px auto;
+                padding: 0 24px;
+            }
+            
+            .card {
+                background: white;
+                border-radius: 18px;
+                padding: 28px 34px;
+                margin-bottom: 22px;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            }
+            
+            .card h2 {
+                margin-top: 0;
+                color: #1f4e79;
+            }
+            
+            #map {
+                width: 100%;
+                height: 720px;
+                border-radius: 18px;
+                border: 1px solid #d6dde5;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            }
+            
+            .leaflet-control-layers {
+                border-radius: 14px !important;
+                box-shadow: 0 8px 24px rgba(0,0,0,0.15) !important;
+            }
+            
+            .leaflet-popup-content-wrapper {
+                border-radius: 14px;
+            }
+            </style>
+        <title></title>
+    </head>
+    <body>
+
+        <header>
+            <h1>Bayraklı İlçesi Mekânsal Analiz ve Web CBS Uygulaması</h1>
+
+<p>
+İzmir Katip Çelebi Üniversitesi<br>
+WEB CBS (WEB GIS) Dersi Final Ödevi
+</p>
+
+<p>
+Hazırlayan: <strong>Devrim Özkan</strong>
+</p>
+        </header>
+        
+        <div class="container">
+        
+            <div class="card">
+                <h2>Proje Açıklaması</h2>
+
+                <p>
+                Bu çalışma, İzmir ili Bayraklı ilçesinde temel Web CBS üretim sürecinin uygulanması amacıyla hazırlanmıştır. Çalışmada nokta, çizgi ve alan geometrilerine sahip farklı veri setleri QGIS ortamına aktarılmış, katmanlar düzenlenmiş ve web ortamında kullanılabilecek şekilde organize edilmiştir. Projenin amacı, mekânsal verilerin analiz edilmesi ve etkileşimli bir web haritası olarak sunulmasıdır.
+                </p>
+                
+                <p>
+                Çalışma kapsamında tüm veri setlerinin koordinat referans sistemleri kontrol edilmiş ve ortak bir koordinat sisteminde birleştirilmiştir. Web harita yayınlama süreci için veriler EPSG:4326 koordinat sistemine dönüştürülmüştür. Böylece farklı kaynaklardan elde edilen verilerin aynı projede doğru şekilde görüntülenmesi sağlanmıştır.
+                </p>
+                
+                <p>
+                Mekânsal analiz aşamasında Bayraklı ilçesindeki otobüs durakları için 500 metre tampon (buffer) bölgeleri oluşturulmuştur. Ayrıca ulaşım erişilebilirliğini değerlendirmek amacıyla otobüs duraklarının 100 metre yakınında bulunan binalar belirlenmiştir. Yapı analizleri kapsamında bina alanları hesaplanmış ve 500 m²’den büyük binalar ayrı bir katman olarak sorgulanmıştır. 
+                </p>
+                
+                <p>
+                Elde edilen analiz sonuçları kartografik olarak düzenlenmiş, uygun semboloji ve katman sıralamaları uygulanmıştır. Son aşamada qgis2web eklentisi kullanılarak Leaflet tabanlı etkileşimli bir web haritası oluşturulmuştur. Haritada katman kontrolü, öznitelik pencereleri ve temel kullanıcı etkileşimleri aktif hale getirilmiştir. Çalışmada arka plan haritası (basemap) kullanılmış olmakla birlikte, web haritasının performansını artırmak amacıyla varsayılan görünümde aktif olarak gösterilmemiştir.
+                </p>
+            </div>
+        
+            <div class="card">
+                <h2>Web Harita</h2>
+                <div id="map"></div>
+            </div>
+        
+            <div class="card">
+                <h2>Kullanılan Veri Kaynakları</h2>
+                <ul>
+                    <li>İzmir Nokta Veri Seti</li>
+                    <li>Bayraklı Bina ve Yeşil Alan Verileri</li>
+                    <li>İzmir Yol Ağı / OpenStreetMap Verileri</li>
+                </ul>
+            </div>
+        
+        </div>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/bayrakli_mahalle_sinir_0.js"></script>
+        <script src="data/bayrakli_ilce_alan_projected_EPSG4326_1.js"></script>
+        <script src="data/500m2_buyuk_binalar_2.js"></script>
+        <script src="data/bus_stop_buffer_500m_3.js"></script>
+        <script src="data/Buffer_100m_icindekalanbinalaranalizi_4.js"></script>
+        <script src="data/bus_stop_bayrakl_point_5.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: 'rgba(255, 255, 0, 1.00)',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: 'rgba(255, 255, 0, 1.00)',
+                fillOpacity: 1
+              });
+            }
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds([[38.419839100452826,27.014442478944357],[38.594246801566776,27.28809715806325]]);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        function pop_bayrakli_mahalle_sinir_0(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td class="visible-with-data" id="Name" colspan="2"><strong>Name</strong><br />' + (feature.properties['Name'] !== null ? autolinker.link(String(feature.properties['Name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_bayrakli_mahalle_sinir_0_0() {
+            return {
+                pane: 'pane_bayrakli_mahalle_sinir_0',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(243,166,178,0.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_bayrakli_mahalle_sinir_0');
+        map.getPane('pane_bayrakli_mahalle_sinir_0').style.zIndex = 400;
+        map.getPane('pane_bayrakli_mahalle_sinir_0').style['mix-blend-mode'] = 'normal';
+        var layer_bayrakli_mahalle_sinir_0 = new L.geoJson(json_bayrakli_mahalle_sinir_0, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_bayrakli_mahalle_sinir_0',
+            layerName: 'layer_bayrakli_mahalle_sinir_0',
+            pane: 'pane_bayrakli_mahalle_sinir_0',
+            onEachFeature: pop_bayrakli_mahalle_sinir_0,
+            style: style_bayrakli_mahalle_sinir_0_0,
+        });
+        bounds_group.addLayer(layer_bayrakli_mahalle_sinir_0);
+        map.addLayer(layer_bayrakli_mahalle_sinir_0);
+        function pop_bayrakli_ilce_alan_projected_EPSG4326_1(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_bayrakli_ilce_alan_projected_EPSG4326_1_0() {
+            return {
+                pane: 'pane_bayrakli_ilce_alan_projected_EPSG4326_1',
+                opacity: 1,
+                color: 'rgba(228,26,28,1.0)',
+                dashArray: '',
+                lineCap: 'square',
+                lineJoin: 'bevel',
+                weight: 4.0,
+                fillOpacity: 0,
+                interactive: false,
+            }
+        }
+        map.createPane('pane_bayrakli_ilce_alan_projected_EPSG4326_1');
+        map.getPane('pane_bayrakli_ilce_alan_projected_EPSG4326_1').style.zIndex = 401;
+        map.getPane('pane_bayrakli_ilce_alan_projected_EPSG4326_1').style['mix-blend-mode'] = 'normal';
+        var layer_bayrakli_ilce_alan_projected_EPSG4326_1 = new L.geoJson(json_bayrakli_ilce_alan_projected_EPSG4326_1, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_bayrakli_ilce_alan_projected_EPSG4326_1',
+            layerName: 'layer_bayrakli_ilce_alan_projected_EPSG4326_1',
+            pane: 'pane_bayrakli_ilce_alan_projected_EPSG4326_1',
+            onEachFeature: pop_bayrakli_ilce_alan_projected_EPSG4326_1,
+            style: style_bayrakli_ilce_alan_projected_EPSG4326_1_0,
+        });
+        bounds_group.addLayer(layer_bayrakli_ilce_alan_projected_EPSG4326_1);
+        map.addLayer(layer_bayrakli_ilce_alan_projected_EPSG4326_1);
+        function pop_500m2_buyuk_binalar_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>alan_m2</strong><br />' + (feature.properties['alan_m2'] !== null ? autolinker.link(String(feature.properties['alan_m2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_500m2_buyuk_binalar_2_0() {
+            return {
+                pane: 'pane_500m2_buyuk_binalar_2',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(145,82,45,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_500m2_buyuk_binalar_2');
+        map.getPane('pane_500m2_buyuk_binalar_2').style.zIndex = 402;
+        map.getPane('pane_500m2_buyuk_binalar_2').style['mix-blend-mode'] = 'normal';
+        var layer_500m2_buyuk_binalar_2 = new L.geoJson(json_500m2_buyuk_binalar_2, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_500m2_buyuk_binalar_2',
+            layerName: 'layer_500m2_buyuk_binalar_2',
+            pane: 'pane_500m2_buyuk_binalar_2',
+            onEachFeature: pop_500m2_buyuk_binalar_2,
+            style: style_500m2_buyuk_binalar_2_0,
+        });
+        bounds_group.addLayer(layer_500m2_buyuk_binalar_2);
+        function pop_bus_stop_buffer_500m_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['folders'] !== null ? autolinker.link(String(feature.properties['folders']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['descriptio'] !== null ? autolinker.link(String(feature.properties['descriptio']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['altitude'] !== null ? autolinker.link(String(feature.properties['altitude']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['alt_mode'] !== null ? autolinker.link(String(feature.properties['alt_mode']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['time_begin'] !== null ? autolinker.link(String(feature.properties['time_begin']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['time_end'] !== null ? autolinker.link(String(feature.properties['time_end']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['time_when'] !== null ? autolinker.link(String(feature.properties['time_when']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_bus_stop_buffer_500m_3_0() {
+            return {
+                pane: 'pane_bus_stop_buffer_500m_3',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,111,157,0.1411764705882353)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_bus_stop_buffer_500m_3');
+        map.getPane('pane_bus_stop_buffer_500m_3').style.zIndex = 403;
+        map.getPane('pane_bus_stop_buffer_500m_3').style['mix-blend-mode'] = 'normal';
+        var layer_bus_stop_buffer_500m_3 = new L.geoJson(json_bus_stop_buffer_500m_3, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_bus_stop_buffer_500m_3',
+            layerName: 'layer_bus_stop_buffer_500m_3',
+            pane: 'pane_bus_stop_buffer_500m_3',
+            onEachFeature: pop_bus_stop_buffer_500m_3,
+            style: style_bus_stop_buffer_500m_3_0,
+        });
+        bounds_group.addLayer(layer_bus_stop_buffer_500m_3);
+        function pop_Buffer_100m_icindekalanbinalaranalizi_4(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['OBJECTID'] !== null ? autolinker.link(String(feature.properties['OBJECTID']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['ZEMINUSTUK'] !== null ? autolinker.link(String(feature.properties['ZEMINUSTUK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['ZEMINALTIK'] !== null ? autolinker.link(String(feature.properties['ZEMINALTIK']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['SHAPE_Leng'] !== null ? autolinker.link(String(feature.properties['SHAPE_Leng']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['SHAPE_Area'] !== null ? autolinker.link(String(feature.properties['SHAPE_Area']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['alan_m2'] !== null ? autolinker.link(String(feature.properties['alan_m2']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_Buffer_100m_icindekalanbinalaranalizi_4_0() {
+            return {
+                pane: 'pane_Buffer_100m_icindekalanbinalaranalizi_4',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(231,113,72,1.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_Buffer_100m_icindekalanbinalaranalizi_4');
+        map.getPane('pane_Buffer_100m_icindekalanbinalaranalizi_4').style.zIndex = 404;
+        map.getPane('pane_Buffer_100m_icindekalanbinalaranalizi_4').style['mix-blend-mode'] = 'normal';
+        var layer_Buffer_100m_icindekalanbinalaranalizi_4 = new L.geoJson(json_Buffer_100m_icindekalanbinalaranalizi_4, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_Buffer_100m_icindekalanbinalaranalizi_4',
+            layerName: 'layer_Buffer_100m_icindekalanbinalaranalizi_4',
+            pane: 'pane_Buffer_100m_icindekalanbinalaranalizi_4',
+            onEachFeature: pop_Buffer_100m_icindekalanbinalaranalizi_4,
+            style: style_Buffer_100m_icindekalanbinalaranalizi_4_0,
+        });
+        bounds_group.addLayer(layer_Buffer_100m_icindekalanbinalaranalizi_4);
+        function pop_bus_stop_bayrakl_point_5(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2"><strong>name</strong><br />' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_bus_stop_bayrakl_point_5_0() {
+            return {
+                pane: 'pane_bus_stop_bayrakl_point_5',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/bus_stop_bayrakl_point_5.svg',
+            iconSize: [14.44, 14.44]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_bus_stop_bayrakl_point_5');
+        map.getPane('pane_bus_stop_bayrakl_point_5').style.zIndex = 405;
+        map.getPane('pane_bus_stop_bayrakl_point_5').style['mix-blend-mode'] = 'normal';
+        var layer_bus_stop_bayrakl_point_5 = new L.geoJson(json_bus_stop_bayrakl_point_5, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_bus_stop_bayrakl_point_5',
+            layerName: 'layer_bus_stop_bayrakl_point_5',
+            pane: 'pane_bus_stop_bayrakl_point_5',
+            onEachFeature: pop_bus_stop_bayrakl_point_5,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.marker(latlng, style_bus_stop_bayrakl_point_5_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_bus_stop_bayrakl_point_5);
+        map.on("zoomend", function(e) {
+            if (map.getZoom() <= 19 && map.getZoom() >= 14) {
+                map.addLayer(layer_bus_stop_bayrakl_point_5);
+            } else if (map.getZoom() > 19 || map.getZoom() < 14) {
+                map.removeLayer(layer_bus_stop_bayrakl_point_5);
+            }
+        });
+            if (map.getZoom() <= 19 && map.getZoom() >= 14) {
+                map.addLayer(layer_bus_stop_bayrakl_point_5);
+            } else if (map.getZoom() > 19 || map.getZoom() < 14) {
+                map.removeLayer(layer_bus_stop_bayrakl_point_5);
+            }
+        var overlaysTree = [
+        {label: '<b>ulasim analizi</b>', collapsed: true, selectAllCheckbox: true, children: [
+            {label: '<img src="legend/bus_stop_bayrakl_point_5.png" /> bus_stop_bayraklı_point', layer: layer_bus_stop_bayrakl_point_5},
+            {label: '<img src="legend/Buffer_100m_icindekalanbinalaranalizi_4.png" /> Buffer_100m_icinde kalan binalar analizi', layer: layer_Buffer_100m_icindekalanbinalaranalizi_4},
+            {label: '<img src="legend/bus_stop_buffer_500m_3.png" /> bus_stop_buffer_500m', layer: layer_bus_stop_buffer_500m_3},]},
+        {label: '<b>bayrakli_yapi_analizi</b>', collapsed: true, selectAllCheckbox: true, children: [
+            {label: '<img src="legend/500m2_buyuk_binalar_2.png" /> 500m2_buyuk_binalar', layer: layer_500m2_buyuk_binalar_2},]},
+            {label: '<img src="legend/bayrakli_ilce_alan_projected_EPSG4326_1.png" /> bayrakli_ilce_alan_projected_EPSG4326', layer: layer_bayrakli_ilce_alan_projected_EPSG4326_1},
+        {label: '<b>calisma alani</b>', collapsed: true, selectAllCheckbox: true, children: [
+            {label: '<img src="legend/bayrakli_mahalle_sinir_0.png" /> bayrakli_mahalle_sinir', layer: layer_bayrakli_mahalle_sinir_0},]},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        map.on("zoomend", function(){
+
+                if (map.hasLayer(layer_bus_stop_bayrakl_point_5)) {
+                    if (map.getZoom() <= 17 && map.getZoom() >= 19) {
+                        layer_bus_stop_bayrakl_point_5.eachLayer(function (layer) {
+                            layer.openTooltip();
+                        });
+                    } else {
+                        layer_bus_stop_bayrakl_point_5.eachLayer(function (layer) {
+                            layer.closeTooltip();
+                        });
+                    }
+                }
+        });
+        setBounds();
+        var i = 0;
+        layer_bus_stop_bayrakl_point_5.eachLayer(function(layer) {
+            var context = {
+                feature: layer.feature,
+                variables: {}
+            };
+            layer.bindTooltip((layer.feature.properties['name'] !== null?String('<div style="color: #323232; font-size: 10pt; font-family: \'Helvetica\', sans-serif;">' + layer.feature.properties['name']) + '</div>':''), {permanent: true, offset: [-0, -16], className: 'css_bus_stop_bayrakl_point_5'});
+            labels.push(layer);
+            totalMarkers += 1;
+              layer.added = true;
+              addLabel(layer, i);
+              i++;
+        });
+                if (map.hasLayer(layer_bus_stop_bayrakl_point_5)) {
+                    if (map.getZoom() <= 17 && map.getZoom() >= 19) {
+                        layer_bus_stop_bayrakl_point_5.eachLayer(function (layer) {
+                            layer.openTooltip();
+                        });
+                    } else {
+                        layer_bus_stop_bayrakl_point_5.eachLayer(function (layer) {
+                            layer.closeTooltip();
+                        });
+                    }
+                }
+        resetLabels([layer_bus_stop_bayrakl_point_5]);
+        map.on("zoomend", function(){
+            resetLabels([layer_bus_stop_bayrakl_point_5]);
+        });
+        map.on("layeradd", function(){
+            resetLabels([layer_bus_stop_bayrakl_point_5]);
+        });
+        map.on("layerremove", function(){
+            resetLabels([layer_bus_stop_bayrakl_point_5]);
+        });
+        </script>        
+    <footer style="text-align:center; padding:24px; color:#6b7280;">
+        © 2026 HRT601.1 - WEB CBS Final Ödevi - Bayraklı Mekânsal Analizler
+    </footer>
+</body>
+</html>
